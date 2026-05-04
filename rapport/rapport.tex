@@ -1,0 +1,810 @@
+%─────────────────────────────────────────────────────────────────────────────
+% DevOps TP4 — Rapport de Mise en œuvre d'une Usine Logicielle Complète
+%─────────────────────────────────────────────────────────────────────────────
+\documentclass[12pt, a4paper]{report}
+
+%── Encodage ──────────────────────────────────────────────────────────────────
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+%── Mise en page ───────────────────────────────────────────────────────────────
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{setspace}
+\onehalfspacing
+
+%── Graphiques & Couleurs ──────────────────────────────────────────────────────
+\usepackage{graphicx}
+\usepackage[dvipsnames, table]{xcolor}
+\usepackage{float}
+\usepackage{caption}
+
+%── Tableaux ───────────────────────────────────────────────────────────────────
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{colortbl}
+
+%── Symboles ───────────────────────────────────────────────────────────────────
+\usepackage{pifont}
+\usepackage{textcomp}
+\definecolor{sbg}{RGB}{240,245,252}
+\definecolor{sbord}{RGB}{175,195,225}
+
+%── Liens ──────────────────────────────────────────────────────────────────────
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=NavyBlue,
+    urlcolor=MidnightBlue,
+    pdftitle={DevOps TP4 -- Usine Logicielle Complete},
+    pdfauthor={Mootez Souilem},
+}
+
+%── Boîtes ────────────────────────────────────────────────────────────────────
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable, skins}
+
+%── TikZ ──────────────────────────────────────────────────────────────────────
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, backgrounds, shadows.blur}
+
+%── Divers ────────────────────────────────────────────────────────────────────
+\usepackage{enumitem}
+\usepackage{amsmath}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  COULEURS
+%══════════════════════════════════════════════════════════════════════════════
+\definecolor{devblue}{RGB}{30, 90, 160}
+\definecolor{devgray}{RGB}{245, 246, 248}
+\definecolor{devgreen}{RGB}{40, 167, 69}
+\definecolor{devred}{RGB}{220, 53, 69}
+\definecolor{devyellow}{RGB}{180, 130, 0}
+\definecolor{devcyan}{RGB}{23, 162, 184}
+\definecolor{codebg}{RGB}{39, 40, 34}
+\definecolor{jenkinsblue}{RGB}{53, 106, 168}
+\definecolor{sonarblue}{RGB}{20, 130, 185}
+\definecolor{dockerblue}{RGB}{13, 83, 161}
+\definecolor{terraformviolet}{RGB}{94, 61, 166}
+\definecolor{ansiblered}{RGB}{200, 40, 36}
+\definecolor{prometheusorange}{RGB}{200, 80, 20}
+\definecolor{grafanaorange}{RGB}{210, 90, 0}
+\definecolor{lightborder}{RGB}{220, 225, 235}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  SYMBOLES
+%══════════════════════════════════════════════════════════════════════════════
+\newcommand{\cmark}{\textcolor{devgreen}{\ding{52}}}
+\newcommand{\xmark}{\textcolor{devred}{\ding{56}}}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  BADGE (inline, sans tikz)
+%══════════════════════════════════════════════════════════════════════════════
+\newcommand{\badge}[2]{%
+  \colorbox{#2}{\small\bfseries\color{white}\,#1\,}%
+}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  BOÎTES TCOLORBOX
+%══════════════════════════════════════════════════════════════════════════════
+\newtcolorbox{infobox}[1]{
+    colback=devcyan!8, colframe=devcyan!60!black,
+    fonttitle=\bfseries\small, coltitle=devcyan!20!black,
+    title={$\bullet$\;#1},
+    breakable, left=6pt, right=6pt, top=4pt, bottom=4pt,
+}
+\newtcolorbox{successbox}[1]{
+    colback=devgreen!8, colframe=devgreen!55!black,
+    fonttitle=\bfseries\small, coltitle=devgreen!20!black,
+    title={\ding{52}\;#1},
+    breakable, left=6pt, right=6pt, top=4pt, bottom=4pt,
+}
+\newtcolorbox{warningbox}[1]{
+    colback=yellow!10, colframe=devyellow!70!black,
+    fonttitle=\bfseries\small, coltitle=devyellow!20!black,
+    title={$\triangle$\;#1},
+    breakable, left=6pt, right=6pt, top=4pt, bottom=4pt,
+}
+\newtcolorbox{toolbox}[2]{
+    colback=#2!6, colframe=#2!50!black,
+    fonttitle=\bfseries\small\color{white},
+    colbacktitle=#2!65!black,
+    title={#1},
+    breakable, left=6pt, right=6pt, top=4pt, bottom=4pt,
+}
+\newtcolorbox{screenshotbox}[1]{
+    colback=gray!4, colframe=devblue!40,
+    fonttitle=\bfseries\small\color{devblue!80!black},
+    title={[Capture]\;#1},
+    breakable, left=4pt, right=4pt, top=4pt, bottom=6pt,
+}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  COMMANDE SCREENSHOT
+%  Usage: \screenshot{fichier}{titre}{legende}
+%══════════════════════════════════════════════════════════════════════════════
+\newcommand{\screenshot}[3]{%
+  \begin{screenshotbox}{#2}%
+    \begin{center}%
+      \IfFileExists{screenshots/#1}{%
+        \includegraphics[width=0.96\linewidth, keepaspectratio]{screenshots/#1}%
+      }{%
+        \colorbox{sbg}{\parbox{0.88\linewidth}{%
+          \vspace{18pt}\centering
+          \textcolor{devblue!60}{\small\itshape
+            Screenshot \`{a} ins\'{e}rer :\\[4pt]
+            \texttt{screenshots/#1}}%
+          \vspace{18pt}%
+        }}%
+      }%
+      \par\vspace{5pt}%
+      {\small\itshape #3}%
+    \end{center}%
+  \end{screenshotbox}%
+  \vspace{4pt}%
+}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  EN-TÊTE & PIED DE PAGE
+%══════════════════════════════════════════════════════════════════════════════
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{devblue}{\textbf{DevOps TP4 --- Usine Logicielle Complète}}}
+\fancyhead[R]{\small\textcolor{gray}{Mootez Souilem}}
+\fancyfoot[C]{\small\textcolor{gray}{\thepage}}
+\fancyfoot[R]{\small\textcolor{gray}{2025--2026}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  STYLE DES TITRES
+%══════════════════════════════════════════════════════════════════════════════
+\titleformat{\chapter}[block]
+  {\normalfont\LARGE\bfseries\color{devblue}}
+  {\thechapter.}{12pt}{}
+  [\vspace{-4pt}\textcolor{devblue!60}{\rule{\linewidth}{1.2pt}}]
+
+\titleformat{\section}[block]
+  {\normalfont\large\bfseries\color{devblue!85!black}}
+  {\thesection}{10pt}{}
+
+\titleformat{\subsection}[block]
+  {\normalfont\normalsize\bfseries\color{devblue!65!black}}
+  {\thesubsection}{8pt}{}
+
+%══════════════════════════════════════════════════════════════════════════════
+%  DOCUMENT
+%══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+%──────────────────────────────────────────────────────────────────────────────
+%  PAGE DE TITRE
+%──────────────────────────────────────────────────────────────────────────────
+\begin{titlepage}
+\newgeometry{margin=0pt}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[devblue]
+    (current page.north west) rectangle
+    ([yshift=-9.5cm] current page.north east);
+  \fill[devgreen]
+    ([yshift=-9.5cm] current page.north west) rectangle
+    ([yshift=-10.1cm] current page.north east);
+  \fill[devgray]
+    ([yshift=-10.1cm] current page.north west) rectangle
+    (current page.south east);
+\end{tikzpicture}
+
+\vspace*{1.2cm}
+\begin{center}
+  {\color{white}\Large\bfseries Travaux Pratiques N\textdegree{}4}\\[8pt]
+  {\color{white!70}\large Administration Système \& DevOps}\\[14pt]
+  {\color{white!50}\rule{9cm}{0.4pt}}\\[20pt]
+  {\color{white}\fontsize{26}{34}\selectfont\bfseries
+    Mise en \oe{}uvre d'une\\[8pt]
+    Usine Logicielle DevOps\\[8pt]
+    Complète}\\[14pt]
+  {\color{devgreen!70!white}\large Pipeline CI/CD $\cdot$ IaC $\cdot$ Observabilité}
+\end{center}
+
+\vspace{3.6cm}
+
+\begin{center}
+\begin{tikzpicture}
+  \node[fill=white, draw=lightborder, rounded corners=10pt,
+        inner sep=22pt, blur shadow={shadow blur steps=6}]{%
+    \begin{minipage}{9cm}
+      \renewcommand{\arraystretch}{1.6}
+      \begin{tabular}{@{}ll@{}}
+        \textcolor{devblue}{\textbf{Étudiant :}}  & Mootez Souilem \\
+        \textcolor{devblue}{\textbf{Email :}}      & mootez.souilem@bysur.com \\
+        \textcolor{devblue}{\textbf{Matière :}}    & Adm. Système \& DevOps \\
+        \textcolor{devblue}{\textbf{Année :}}      & 2025--2026 \\
+        \textcolor{devblue}{\textbf{Date :}}       & 4 mai 2026 \\
+      \end{tabular}
+    \end{minipage}
+  };
+\end{tikzpicture}
+\end{center}
+
+\vfill
+
+\begin{center}
+  \colorbox{devblue!10}{\parbox{13cm}{%
+    \centering\small\bfseries\vspace{6pt}
+    \textcolor{jenkinsblue}{Jenkins}\quad$\cdot$\quad
+    \textcolor{sonarblue}{SonarQube}\quad$\cdot$\quad
+    \textcolor{dockerblue}{Docker / Trivy}\quad$\cdot$\quad
+    \textcolor{terraformviolet}{Terraform}\\[6pt]
+    \textcolor{ansiblered}{Ansible}\quad$\cdot$\quad
+    Kubernetes\quad$\cdot$\quad
+    \textcolor{prometheusorange}{Prometheus}\quad$\cdot$\quad
+    \textcolor{grafanaorange}{Grafana}
+    \vspace{6pt}
+  }}
+\end{center}
+\vspace{1.2cm}
+\restoregeometry
+\end{titlepage}
+
+%──────────────────────────────────────────────────────────────────────────────
+\tableofcontents
+\clearpage
+%──────────────────────────────────────────────────────────────────────────────
+
+%══════════════════════════════════════════════════════════════════════════════
+\chapter*{Introduction}
+\addcontentsline{toc}{chapter}{Introduction}
+%══════════════════════════════════════════════════════════════════════════════
+
+Ce rapport documente la mise en \oe{}uvre complète d'une \textbf{usine logicielle DevOps}
+dans le cadre du TP4. L'objectif est de construire un pipeline CI/CD automatisé de bout
+en bout, couvrant la qualité du code, la sécurité des artefacts, le provisionnement
+d'infrastructure et la supervision en production.
+
+\begin{infobox}{Architecture globale du projet}
+L'application support est une API REST \textbf{Python/Flask} instrumentée avec
+\textbf{Prometheus}. Elle est construite, analysée, conteneurisée et déployée sur
+Kubernetes de façon entièrement automatisée via Jenkins, Terraform et Ansible.
+\end{infobox}
+
+\section*{Workflow technique}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabularx}{\linewidth}{>{\bfseries}p{3cm} p{3.2cm} X}
+\toprule
+\rowcolor{devblue!15}
+Étape & Outil & Responsabilité \\
+\midrule
+Orchestration
+  & \badge{Jenkins}{jenkinsblue}
+  & Pilote l'ensemble des étapes du pipeline \\
+\rowcolor{gray!5}
+Qualité
+  & \badge{SonarQube}{sonarblue}
+  & Analyse la dette technique et les vulnérabilités \\
+Artefact
+  & \badge{Docker}{dockerblue}
+  & Crée l'image conteneurisée \\
+\rowcolor{gray!5}
+Sécurité
+  & \badge{Trivy}{devred}
+  & Scanne l'image pour les CVE \\
+Infrastructure
+  & \badge{Terraform}{terraformviolet}
+  & Crée les ressources Kubernetes \\
+\rowcolor{gray!5}
+Déploiement
+  & \badge{Ansible}{ansiblered}
+  & Configure et déploie l'application \\
+Métriques
+  & \badge{Prometheus}{prometheusorange}
+  & Collecte et stocke les métriques \\
+\rowcolor{gray!5}
+Dashboards
+  & \badge{Grafana}{grafanaorange}
+  & Visualise l'état du système en temps réel \\
+\bottomrule
+\end{tabularx}
+\caption{Résumé du workflow technique DevOps TP4}
+\end{table}
+
+%══════════════════════════════════════════════════════════════════════════════
+\chapter{Partie 1 --- Pipeline Jenkins Évolutif}
+%══════════════════════════════════════════════════════════════════════════════
+
+\section{Application support --- Python Flask}
+
+L'application choisie est une API REST développée en \textbf{Python/Flask} (v3.0.3),
+déployée avec \textbf{Gunicorn} (2 workers). Elle expose les endpoints suivants :
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{llp{7.5cm}}
+\toprule
+\rowcolor{devblue!15}
+Route & Méthode & Description \\
+\midrule
+\texttt{/}             & GET & Informations de version \\
+\rowcolor{gray!5}
+\texttt{/health}       & GET & Liveness probe Kubernetes (200 OK) \\
+\texttt{/ready}        & GET & Readiness probe Kubernetes \\
+\rowcolor{gray!5}
+\texttt{/api/items}    & GET & Liste de ressources JSON \\
+\texttt{/api/items/:id}& GET & Ressource individuelle ou 404 \\
+\rowcolor{gray!5}
+\texttt{/metrics}      & GET & Métriques Prometheus (Counter, Histogram) \\
+\bottomrule
+\end{tabular}
+\caption{Endpoints de l'application Flask}
+\end{table}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Exercice 1 --- Intégration Continue \& Qualité du Code}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Objectif}
+
+Automatiser la validation du code source depuis le checkout jusqu'au franchissement du
+Quality Gate SonarQube. \textbf{Le pipeline doit s'arrêter} si les métriques ne sont pas
+respectées.
+
+\subsection{Stages du pipeline}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{cll}
+\toprule
+\rowcolor{devblue!15}
+\# & Stage Jenkins & Description \\
+\midrule
+0 & \texttt{Checkout}
+  & Récupération du code depuis Git \\
+\rowcolor{gray!5}
+1 & \texttt{Install Dependencies}
+  & Création d'un \texttt{venv} Python, installation via \texttt{pip} \\
+2 & \texttt{Unit Tests}
+  & Exécution de \texttt{pytest} avec rapport JUnit et coverage XML \\
+\rowcolor{gray!5}
+3 & \texttt{Static Analysis --- SonarQube}
+  & \texttt{sonar-scanner} envoie les métriques \\
+4 & \texttt{Quality Gate}
+  & \texttt{waitForQualityGate abortPipeline: true} \\
+\bottomrule
+\end{tabular}
+\caption{Stages Exercice 1 --- CI \& Qualité du Code}
+\end{table}
+
+\subsection{Tests unitaires}
+
+La suite de tests couvre \textbf{8 cas} dans \texttt{app/tests/test\_app.py} :
+
+\begin{center}
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{clc}
+\toprule
+\rowcolor{devblue!15}
+\# & Nom du test & Statut \\
+\midrule
+1 & \texttt{test\_index\_returns\_200}     & \cmark \\
+\rowcolor{gray!5}
+2 & \texttt{test\_index\_contains\_app\_name} & \cmark \\
+3 & \texttt{test\_health\_endpoint}        & \cmark \\
+\rowcolor{gray!5}
+4 & \texttt{test\_ready\_endpoint}         & \cmark \\
+5 & \texttt{test\_get\_items}              & \cmark \\
+\rowcolor{gray!5}
+6 & \texttt{test\_get\_single\_item}       & \cmark \\
+7 & \texttt{test\_get\_invalid\_item} (404)& \cmark \\
+\rowcolor{gray!5}
+8 & \texttt{test\_metrics\_endpoint}       & \cmark \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Preuves de réussite}
+
+\screenshot{01_jenkins_stage_ci.png}
+  {Pipeline Jenkins --- Stages CI au vert}
+  {Vue Jenkins Blue Ocean montrant les stages Checkout, Install Dependencies,
+   Unit Tests, Static Analysis et Quality Gate tous validés.}
+
+\screenshot{02_junit_results.png}
+  {Résultats des tests unitaires dans Jenkins}
+  {Rapport JUnit : 8/8 tests passés, 0 échec.}
+
+\screenshot{03_sonarqube_dashboard.png}
+  {Dashboard SonarQube --- Projet devops-tp4}
+  {Tableau de bord SonarQube avec le badge \textbf{Quality Gate: Passed}
+   et les métriques de qualité.}
+
+\screenshot{04_sonarqube_quality_gate.png}
+  {Quality Gate SonarQube --- Passed}
+  {Détail du Quality Gate : toutes les conditions sont respectées
+   (coverage, duplication, code smells, fiabilité).}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Exercice 2 --- Livraison Continue : Artefact et Sécurité}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Objectif}
+
+Transformer le code validé en une image Docker sécurisée et la publier sur Docker Hub
+avec un tag correspondant au numéro de build Jenkins.
+
+\subsection{Bonnes pratiques Docker appliquées}
+
+\begin{warningbox}{Sécurité de l'image Docker}
+\begin{itemize}[itemsep=2pt]
+  \item Image de base minimale : \texttt{python:3.12-slim}
+  \item Utilisateur non-root : \texttt{appuser} (UID 1000)
+  \item Healthcheck intégré via \texttt{urllib.request}
+  \item Serveur WSGI production : Gunicorn (2 workers)
+\end{itemize}
+\end{warningbox}
+
+\subsection{Stages du pipeline}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{cll}
+\toprule
+\rowcolor{devblue!15}
+\# & Stage Jenkins & Description \\
+\midrule
+5 & \texttt{Docker Build}
+  & Construction de l'image taguée \texttt{\$\{BUILD\_NUMBER\}} et \texttt{latest} \\
+\rowcolor{gray!5}
+6 & \texttt{Image Security Scan --- Trivy}
+  & Avertissement LOW/MEDIUM, blocage sur HIGH/CRITICAL \\
+7 & \texttt{Docker Push}
+  & Publication sur Docker Hub avec \texttt{withCredentials} \\
+\bottomrule
+\end{tabular}
+\caption{Stages Exercice 2 --- Livraison Continue}
+\end{table}
+
+\subsection{Preuves de réussite}
+
+\screenshot{05_docker_build.png}
+  {Docker Build --- Console Jenkins}
+  {Construction de l'image \texttt{mootezsouilem/devops-tp4-app:\$BUILD\_NUMBER}
+   avec les layers Docker.}
+
+\screenshot{06_trivy_scan.png}
+  {Trivy Security Scan --- Résultats}
+  {Aucune vulnérabilité HIGH/CRITICAL détectée dans l'image \texttt{devops-tp4-app}.}
+
+\screenshot{07_dockerhub_tags.png}
+  {Docker Hub --- Tags de l'image publiée}
+  {Repository \texttt{mootezsouilem/devops-tp4-app} avec les tags numérotés
+   par build et le tag \texttt{latest}.}
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Exercice 3 --- Déploiement Complet : IaC et Orchestration}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Objectif}
+
+Déployer l'application sur Kubernetes en automatisant l'infrastructure avec
+\textbf{Terraform} et la configuration avec \textbf{Ansible}.
+
+\subsection{Infrastructure as Code --- Terraform}
+
+\begin{toolbox}{Ressources Terraform provisionnées}{terraformviolet}
+\begin{enumerate}[itemsep=4pt]
+  \item \texttt{kubernetes\_namespace} --- Espace de noms \texttt{devops-tp4}
+  \item \texttt{kubernetes\_config\_map} --- Variables d'environnement
+  \item \texttt{kubernetes\_deployment} --- 2 réplicas, RollingUpdate, health probes
+  \item \texttt{kubernetes\_service} --- NodePort 30080
+  \item \texttt{kubernetes\_ingress\_v1} --- Ingress NGINX vers \texttt{tp4.local}
+\end{enumerate}
+\end{toolbox}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{lll}
+\toprule
+\rowcolor{devblue!15}
+Variable & Valeur par défaut & Description \\
+\midrule
+\texttt{namespace}      & \texttt{devops-tp4}     & Namespace Kubernetes \\
+\rowcolor{gray!5}
+\texttt{app\_image}     & (injecté du pipeline)   & Image Docker avec tag build \\
+\texttt{replica\_count} & \texttt{2}              & Nombre de réplicas \\
+\rowcolor{gray!5}
+\texttt{app\_hostname}  & \texttt{tp4.local}      & Hostname Ingress \\
+\texttt{kube\_context}  & \texttt{minikube}       & Contexte Kubernetes \\
+\bottomrule
+\end{tabular}
+\caption{Variables Terraform configurables}
+\end{table}
+
+\subsection{Configuration et déploiement --- Ansible}
+
+\begin{toolbox}{Étapes du playbook Ansible (deploy.yml)}{ansiblered}
+\begin{enumerate}[itemsep=4pt]
+  \item Création/vérification du namespace Kubernetes
+  \item Application du ConfigMap
+  \item Déploiement avec l'image injectée depuis Jenkins
+  \item Exposition via Service NodePort 30080
+  \item Attente de disponibilité (timeout 120s)
+  \item Affichage du statut des réplicas
+\end{enumerate}
+\end{toolbox}
+
+\subsection{Stages du pipeline}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{cll}
+\toprule
+\rowcolor{devblue!15}
+\# & Stage Jenkins & Description \\
+\midrule
+8  & \texttt{Terraform Init \& Plan}
+   & Initialisation, validation, plan (\texttt{-out=tfplan}) \\
+\rowcolor{gray!5}
+9  & \texttt{Terraform Apply}
+   & Application du plan, export JSON des outputs \\
+10 & \texttt{Ansible Deploy}
+   & Déploiement K8s avec injection de l'image \\
+\rowcolor{gray!5}
+11 & \texttt{Smoke Test}
+   & Vérification HTTP \texttt{/health} (12 tentatives / 60s) \\
+\bottomrule
+\end{tabular}
+\caption{Stages Exercice 3 --- Déploiement complet}
+\end{table}
+
+\subsection{Preuves de réussite}
+
+\screenshot{08_terraform_plan.png}
+  {Terraform Plan --- Ressources planifiées}
+  {Sortie \texttt{terraform plan} listant les 5 ressources Kubernetes à créer.}
+
+\screenshot{09_terraform_apply.png}
+  {Terraform Apply --- Succès}
+  {\texttt{Apply complete! Resources: 5 added, 0 changed, 0 destroyed.}}
+
+\screenshot{10_ansible_deploy.png}
+  {Ansible Deploy --- PLAY RECAP}
+  {\texttt{ok=6\quad changed=3\quad unreachable=0\quad failed=0}}
+
+\screenshot{11_kubectl_pods.png}
+  {kubectl get pods --- Pods en Running}
+  {2 pods \texttt{devops-tp4-app-xxx} en état \texttt{Running}, \texttt{Ready 1/1}.}
+
+\screenshot{12_smoke_test.png}
+  {Smoke Test --- Application accessible}
+  {\textit{Application accessible! Smoke test réussi.} --- HTTP 200.}
+
+\screenshot{13_app_browser.png}
+  {Application dans le navigateur}
+  {Réponse JSON sur \texttt{http://localhost:30080} confirmant le déploiement.}
+
+\screenshot{14_jenkins_full_pipeline.png}
+  {Jenkinsfile --- Pipeline complet (11 stages)}
+  {Vue Jenkins Blue Ocean : 11 stages tous validés, du Checkout au Smoke Test.}
+
+%══════════════════════════════════════════════════════════════════════════════
+\chapter{Partie 2 --- Observabilité : Prometheus \& Grafana}
+%══════════════════════════════════════════════════════════════════════════════
+
+%──────────────────────────────────────────────────────────────────────────────
+\section{Exercice 4 --- Stack de Monitoring}
+%──────────────────────────────────────────────────────────────────────────────
+
+\subsection{Déploiement via Helm --- kube-prometheus-stack}
+
+La stack de monitoring est installée via la chart Helm officielle
+\textbf{kube-prometheus-stack} déployée par le playbook Ansible
+\texttt{monitoring.yml}.
+
+\begin{infobox}{Composants installés automatiquement}
+\begin{itemize}[itemsep=3pt]
+  \item \textbf{Prometheus} (NodePort 30090) --- collecte, stockage, alertes
+  \item \textbf{Grafana} (NodePort 30030) --- dashboards, login \texttt{admin/admin123}
+  \item \textbf{AlertManager} --- routage des alertes vers email
+  \item \textbf{kube-state-metrics} --- métriques des objets Kubernetes
+  \item \textbf{node-exporter} --- métriques des nœuds (CPU, RAM, disque)
+\end{itemize}
+\end{infobox}
+
+\subsection{Service Discovery --- Annotations Prometheus}
+
+\begin{center}
+\begin{tcolorbox}[colback=codebg, colframe=prometheusorange!60, width=0.80\linewidth,
+  title={Annotations sur les pods de l'application},
+  fonttitle=\bfseries\small\color{white}]
+\ttfamily\small\color{green!80!black}
+prometheus.io/scrape: "true"\\
+prometheus.io/port:   "5000"\\
+prometheus.io/path:   "/metrics"
+\end{tcolorbox}
+\end{center}
+
+\subsection{Métriques surveillées}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{llp{5.5cm}}
+\toprule
+\rowcolor{devblue!15}
+Métrique & Type & Description \\
+\midrule
+\texttt{app\_request\_count\_total}
+  & Counter   & Nombre total de requêtes HTTP \\
+\rowcolor{gray!5}
+\texttt{app\_request\_latency\_seconds}
+  & Histogram & Latence par endpoint (P50, P95, P99) \\
+\texttt{kube\_pod\_status\_phase}
+  & Gauge     & État des pods \\
+\rowcolor{gray!5}
+\texttt{container\_cpu\_usage\_seconds\_total}
+  & Counter   & Utilisation CPU par conteneur \\
+\texttt{container\_memory\_working\_set\_bytes}
+  & Gauge     & Utilisation mémoire active \\
+\rowcolor{gray!5}
+\texttt{container\_network\_receive\_bytes\_total}
+  & Counter   & Trafic réseau entrant \\
+\bottomrule
+\end{tabular}
+\caption{Métriques collectées et visualisées dans Grafana}
+\end{table}
+
+\subsection{Dashboard Grafana --- 7 panneaux}
+
+\begin{center}
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{clp{8cm}}
+\toprule
+\rowcolor{devblue!15}
+\# & Type & Contenu \\
+\midrule
+1 & Stat        & Pods Running (vert si $\geq 1$, rouge sinon) \\
+\rowcolor{gray!5}
+2 & Time series & CPU Usage par pod (5 min glissantes) \\
+3 & Time series & Memory Usage en octets par pod \\
+\rowcolor{gray!5}
+4 & Time series & HTTP Request Rate (req/s par endpoint) \\
+5 & Time series & HTTP Latency P95 par endpoint \\
+\rowcolor{gray!5}
+6 & Stat        & Pod Restart Count (1 heure) \\
+7 & Time series & Trafic réseau entrant/sortant \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Règles d'alerte AlertManager}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{l l X l}
+\toprule
+\rowcolor{devblue!15}
+Alerte & Sévérité & Condition & Délai \\
+\midrule
+\texttt{AppDown}
+  & \badge{CRITICAL}{devred}
+  & Service inaccessible (\texttt{up == 0})
+  & \textbf{2 min} \\
+\rowcolor{gray!5}
+\texttt{PodCrashLooping}
+  & \badge{WARNING}{devyellow}
+  & Plus de 5 restarts en 1 heure
+  & 2 min \\
+\texttt{HighCPUUsage}
+  & \badge{WARNING}{devyellow}
+  & CPU $> 80\%$ pendant 5 min
+  & 5 min \\
+\rowcolor{gray!5}
+\texttt{HighMemoryUsage}
+  & \badge{WARNING}{devyellow}
+  & RAM $> 90\%$ de la limite
+  & 5 min \\
+\bottomrule
+\end{tabularx}
+\caption{Règles AlertManager configurées dans \texttt{alert-rules.yml}}
+\end{table}
+
+\subsection{Preuves de réussite}
+
+\screenshot{15_prometheus_targets.png}
+  {Prometheus Targets --- Application UP}
+  {Page \texttt{/targets} de Prometheus : job \texttt{devops-tp4-app} en état UP.}
+
+\screenshot{16_grafana_dashboard.png}
+  {Grafana Dashboard --- Vue d'ensemble DevOps TP4}
+  {Dashboard avec 7 panneaux actifs : pods, CPU, mémoire, HTTP rate,
+   latence P95, restarts et trafic réseau.}
+
+\screenshot{17_grafana_cpu_ram.png}
+  {Grafana --- CPU et RAM en temps réel}
+  {Graphiques CPU et mémoire des 2 pods \texttt{devops-tp4-app}.}
+
+\screenshot{18_grafana_http_metrics.png}
+  {Grafana --- Métriques HTTP applicatives}
+  {Taux de requêtes (req/s) et latence P95 collectés via \texttt{/metrics}.}
+
+\screenshot{19_alertmanager_rules.png}
+  {AlertManager --- Règle AppDown configurée}
+  {Règle \texttt{AppDown} avec délai de 2 minutes et destination de notification.}
+
+%══════════════════════════════════════════════════════════════════════════════
+\chapter*{Conclusion}
+\addcontentsline{toc}{chapter}{Conclusion}
+%══════════════════════════════════════════════════════════════════════════════
+
+Ce TP4 a permis de mettre en \oe{}uvre une chaîne DevOps complète couvrant les quatre
+axes fondamentaux d'une usine logicielle moderne :
+
+\begin{enumerate}[leftmargin=2.5cm, itemsep=8pt]
+  \item \textbf{Intégration Continue (CI)} --- Validation automatique avec tests
+        unitaires (\texttt{pytest}), analyse statique (\texttt{SonarQube}) et Quality Gate.
+
+  \item \textbf{Livraison Continue (CD)} --- Conteneurisation sécurisée avec scan de
+        vulnérabilités (\texttt{Trivy}) et publication sur Docker Hub avec tag versionné.
+
+  \item \textbf{Infrastructure as Code (IaC)} --- Provisionnement reproductible via
+        \texttt{Terraform} et déploiement piloté par \texttt{Ansible}.
+
+  \item \textbf{Observabilité} --- Stack \texttt{Prometheus/Grafana} avec découverte
+        automatique, dashboard dédié et alertes temps réel (service down $>$ 2 minutes).
+\end{enumerate}
+
+\begin{successbox}{Bilan du TP4}
+Le pipeline Jenkins unifié (11 stages) assure un déploiement
+\textbf{zéro-intervention humaine}, de la validation du code jusqu'à la confirmation
+d'accessibilité de l'application, avec traçabilité complète via les numéros de build.
+\end{successbox}
+
+\newpage
+
+\section*{Récapitulatif des livrables}
+
+\begin{table}[H]
+\centering
+\renewcommand{\arraystretch}{1.6}
+\begin{tabularx}{\linewidth}{X p{1.6cm} l}
+\toprule
+\rowcolor{devblue!15}
+Livrable & Statut & Emplacement \\
+\midrule
+Code application Python/Flask & \cmark & \texttt{app/app.py} \\
+\rowcolor{gray!5}
+Suite de tests unitaires (8 tests) & \cmark & \texttt{app/tests/} \\
+Dockerfile sécurisé (non-root, healthcheck) & \cmark & \texttt{Dockerfile} \\
+\rowcolor{gray!5}
+Jenkinsfile complet (11 stages) & \cmark & \texttt{Jenkinsfile} \\
+Scripts Terraform & \cmark & \texttt{terraform/} \\
+\rowcolor{gray!5}
+Playbooks Ansible (deploy + monitoring) & \cmark & \texttt{ansible/playbooks/} \\
+Manifests Kubernetes & \cmark & \texttt{kubernetes/manifests/} \\
+\rowcolor{gray!5}
+Dashboard Grafana (JSON) & \cmark & \texttt{monitoring/grafana/} \\
+Règles AlertManager (4 alertes) & \cmark & \texttt{monitoring/prometheus/} \\
+\rowcolor{gray!5}
+Docker Compose (dév local) & \cmark & \texttt{docker/docker-compose.yml} \\
+Dépôt Git initialisé & \cmark & \texttt{/home/mootez/Desktop/devops/tp4} \\
+\bottomrule
+\end{tabularx}
+\caption{Tableau récapitulatif de tous les livrables du TP4}
+\end{table}
+
+\end{document}
