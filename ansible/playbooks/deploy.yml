@@ -1,0 +1,149 @@
+---
+- name: Deploy devops-tp4-app on Kubernetes
+  hosts: localhost
+  gather_facts: false
+
+  vars:
+    app_image: "mootezsouilem/devops-tp4-app:latest"
+    app_version: "latest"
+    namespace: "devops-tp4"
+    kubeconfig: "~/.kube/config"
+    replica_count: 2
+    node_port: 30080
+
+  environment:
+    KUBECONFIG: "{{ kubeconfig }}"
+
+  tasks:
+
+    - name: Ensure namespace exists
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ namespace }}"
+            labels:
+              managed-by: ansible
+              project: devops-tp4
+
+    - name: Apply ConfigMap
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: ConfigMap
+          metadata:
+            name: app-config
+            namespace: "{{ namespace }}"
+          data:
+            APP_VERSION: "{{ app_version }}"
+            PORT: "5000"
+            LOG_LEVEL: "INFO"
+
+    - name: Deploy application
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: devops-tp4-app
+            namespace: "{{ namespace }}"
+            labels:
+              app: devops-tp4-app
+              version: "{{ app_version }}"
+            annotations:
+              prometheus.io/scrape: "true"
+              prometheus.io/port: "5000"
+              prometheus.io/path: "/metrics"
+          spec:
+            replicas: "{{ replica_count }}"
+            selector:
+              matchLabels:
+                app: devops-tp4-app
+            strategy:
+              type: RollingUpdate
+              rollingUpdate:
+                maxSurge: 1
+                maxUnavailable: 0
+            template:
+              metadata:
+                labels:
+                  app: devops-tp4-app
+                  version: "{{ app_version }}"
+                annotations:
+                  prometheus.io/scrape: "true"
+                  prometheus.io/port: "5000"
+                  prometheus.io/path: "/metrics"
+              spec:
+                containers:
+                  - name: app
+                    image: "{{ app_image }}"
+                    imagePullPolicy: Always
+                    ports:
+                      - containerPort: 5000
+                        name: http
+                    envFrom:
+                      - configMapRef:
+                          name: app-config
+                    resources:
+                      requests:
+                        cpu: "100m"
+                        memory: "128Mi"
+                      limits:
+                        cpu: "500m"
+                        memory: "512Mi"
+                    livenessProbe:
+                      httpGet:
+                        path: /health
+                        port: 5000
+                      initialDelaySeconds: 15
+                      periodSeconds: 20
+                    readinessProbe:
+                      httpGet:
+                        path: /ready
+                        port: 5000
+                      initialDelaySeconds: 5
+                      periodSeconds: 10
+
+    - name: Expose Service (NodePort)
+      kubernetes.core.k8s:
+        state: present
+        definition:
+          apiVersion: v1
+          kind: Service
+          metadata:
+            name: devops-tp4-app
+            namespace: "{{ namespace }}"
+            labels:
+              app: devops-tp4-app
+            annotations:
+              prometheus.io/scrape: "true"
+              prometheus.io/port: "5000"
+          spec:
+            selector:
+              app: devops-tp4-app
+            type: NodePort
+            ports:
+              - name: http
+                port: 80
+                targetPort: 5000
+                nodePort: "{{ node_port }}"
+
+    - name: Wait for deployment to be ready
+      kubernetes.core.k8s_info:
+        kind: Deployment
+        name: devops-tp4-app
+        namespace: "{{ namespace }}"
+        wait: true
+        wait_condition:
+          type: Available
+          status: "True"
+        wait_timeout: 120
+      register: deploy_status
+
+    - name: Show deployment status
+      debug:
+        msg: "Deployment ready — {{ deploy_status.resources[0].status.readyReplicas | default(0) }}/{{ replica_count }} replicas running"

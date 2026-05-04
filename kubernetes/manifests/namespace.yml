@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: devops-tp4
+  labels:
+    project: devops-tp4
+    managed-by: terraform

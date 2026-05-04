@@ -1,0 +1,100 @@
+{
+  "title": "DevOps TP4 — Application Dashboard",
+  "uid": "devops-tp4-main",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "30s",
+  "tags": ["devops", "tp4", "kubernetes"],
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Pods Running",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 0, "w": 4, "h": 4 },
+      "targets": [{
+        "expr": "count(kube_pod_status_phase{namespace=\"devops-tp4\", phase=\"Running\"})",
+        "legendFormat": "Running Pods"
+      }],
+      "options": { "colorMode": "background", "graphMode": "none" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [
+        { "color": "red", "value": null },
+        { "color": "green", "value": 1 }
+      ]}}}
+    },
+    {
+      "id": 2,
+      "title": "CPU Usage (devops-tp4 namespace)",
+      "type": "timeseries",
+      "gridPos": { "x": 4, "y": 0, "w": 10, "h": 8 },
+      "targets": [{
+        "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"devops-tp4\", container!=\"\"}[5m])) by (pod)",
+        "legendFormat": "{{pod}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "percentunit" }}
+    },
+    {
+      "id": 3,
+      "title": "Memory Usage (devops-tp4 namespace)",
+      "type": "timeseries",
+      "gridPos": { "x": 14, "y": 0, "w": 10, "h": 8 },
+      "targets": [{
+        "expr": "sum(container_memory_working_set_bytes{namespace=\"devops-tp4\", container!=\"\"}) by (pod)",
+        "legendFormat": "{{pod}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "bytes" }}
+    },
+    {
+      "id": 4,
+      "title": "HTTP Request Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "sum(rate(app_request_count_total{namespace=\"devops-tp4\"}[5m])) by (endpoint, status)",
+        "legendFormat": "{{endpoint}} ({{status}})"
+      }],
+      "fieldConfig": { "defaults": { "unit": "reqps" }}
+    },
+    {
+      "id": 5,
+      "title": "HTTP Request Latency (P95)",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [{
+        "expr": "histogram_quantile(0.95, sum(rate(app_request_latency_seconds_bucket{namespace=\"devops-tp4\"}[5m])) by (le, endpoint))",
+        "legendFormat": "P95 — {{endpoint}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "s" }}
+    },
+    {
+      "id": 6,
+      "title": "Pod Restart Count",
+      "type": "stat",
+      "gridPos": { "x": 0, "y": 16, "w": 6, "h": 4 },
+      "targets": [{
+        "expr": "sum(increase(kube_pod_container_status_restarts_total{namespace=\"devops-tp4\"}[1h]))",
+        "legendFormat": "Restarts (1h)"
+      }],
+      "options": { "colorMode": "background" },
+      "fieldConfig": { "defaults": { "color": { "mode": "thresholds" }, "thresholds": { "steps": [
+        { "color": "green", "value": null },
+        { "color": "yellow", "value": 1 },
+        { "color": "red", "value": 5 }
+      ]}}}
+    },
+    {
+      "id": 7,
+      "title": "Network Traffic In (namespace)",
+      "type": "timeseries",
+      "gridPos": { "x": 6, "y": 16, "w": 18, "h": 8 },
+      "targets": [{
+        "expr": "sum(rate(container_network_receive_bytes_total{namespace=\"devops-tp4\"}[5m])) by (pod)",
+        "legendFormat": "IN — {{pod}}"
+      }, {
+        "expr": "sum(rate(container_network_transmit_bytes_total{namespace=\"devops-tp4\"}[5m])) by (pod)",
+        "legendFormat": "OUT — {{pod}}"
+      }],
+      "fieldConfig": { "defaults": { "unit": "Bps" }}
+    }
+  ]
+}

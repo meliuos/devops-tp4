@@ -1,0 +1,49 @@
+groups:
+  - name: devops-tp4-alerts
+    interval: 30s
+    rules:
+
+      # Application Down pendant > 2 minutes
+      - alert: AppDown
+        expr: up{job="devops-tp4-app"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          team: devops
+        annotations:
+          summary: "Application devops-tp4-app est DOWN"
+          description: "Le service {{ $labels.instance }} est inaccessible depuis plus de 2 minutes."
+
+      # Pod en CrashLoopBackOff
+      - alert: PodCrashLooping
+        expr: |
+          increase(kube_pod_container_status_restarts_total{namespace="devops-tp4"}[1h]) > 5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pod {{ $labels.pod }} redémarre trop souvent"
+          description: "Le pod {{ $labels.pod }} a redémarré plus de 5 fois en 1h."
+
+      # CPU élevé
+      - alert: HighCPUUsage
+        expr: |
+          sum(rate(container_cpu_usage_seconds_total{namespace="devops-tp4"}[5m])) by (pod) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU élevé sur {{ $labels.pod }}"
+          description: "Utilisation CPU > 80% pendant 5 minutes."
+
+      # Mémoire élevée
+      - alert: HighMemoryUsage
+        expr: |
+          sum(container_memory_working_set_bytes{namespace="devops-tp4"}) by (pod) /
+          sum(kube_pod_container_resource_limits{namespace="devops-tp4", resource="memory"}) by (pod) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mémoire élevée sur {{ $labels.pod }}"
+          description: "Utilisation mémoire > 90% de la limite."
