@@ -205,19 +205,15 @@ pipeline {
                             terraform init -input=false
                             terraform validate
 
-                            # Import namespaces that may exist in the cluster but not in state
-                            terraform import \
-                                -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
-                                -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
-                                -var="namespace=${K8S_NAMESPACE}" \
-                                -input=false \
-                                kubernetes_namespace.app ${K8S_NAMESPACE} 2>/dev/null || true
-                            terraform import \
-                                -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
-                                -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
-                                -var="namespace=${K8S_NAMESPACE}" \
-                                -input=false \
-                                kubernetes_namespace.monitoring monitoring 2>/dev/null || true
+                            # Import all resources that may exist in the cluster but not in state
+                            TF_IMPORT_VARS="-var=kubeconfig_path=/tmp/kubeconfig.yaml -var=app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG} -var=namespace=${K8S_NAMESPACE} -input=false"
+
+                            terraform import $TF_IMPORT_VARS kubernetes_namespace.app           ${K8S_NAMESPACE}                              2>/dev/null || true
+                            terraform import $TF_IMPORT_VARS kubernetes_namespace.monitoring    monitoring                                    2>/dev/null || true
+                            terraform import $TF_IMPORT_VARS kubernetes_config_map.app_config   ${K8S_NAMESPACE}/app-config                   2>/dev/null || true
+                            terraform import $TF_IMPORT_VARS kubernetes_deployment.app          ${K8S_NAMESPACE}/devops-tp4-app               2>/dev/null || true
+                            terraform import $TF_IMPORT_VARS kubernetes_service.app             ${K8S_NAMESPACE}/devops-tp4-app               2>/dev/null || true
+                            terraform import $TF_IMPORT_VARS kubernetes_ingress_v1.app          ${K8S_NAMESPACE}/devops-tp4-ingress           2>/dev/null || true
 
                             terraform plan \
                                 -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
