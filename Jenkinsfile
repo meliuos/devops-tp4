@@ -193,8 +193,32 @@ pipeline {
                         sh '''
                             rm -f /tmp/kubeconfig.yaml
                             cp $KUBECONFIG_FILE /tmp/kubeconfig.yaml
+
+                            # Restore persisted state so Terraform remembers previously created resources
+                            TF_STATE_DIR=/var/jenkins_home/terraform-state
+                            mkdir -p $TF_STATE_DIR
+                            if [ -f $TF_STATE_DIR/terraform.tfstate ]; then
+                                cp $TF_STATE_DIR/terraform.tfstate terraform.tfstate
+                                echo "State file restored from $TF_STATE_DIR"
+                            fi
+
                             terraform init -input=false
                             terraform validate
+
+                            # Import namespaces that may exist in the cluster but not in state
+                            terraform import \
+                                -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
+                                -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
+                                -var="namespace=${K8S_NAMESPACE}" \
+                                -input=false \
+                                kubernetes_namespace.app ${K8S_NAMESPACE} 2>/dev/null || true
+                            terraform import \
+                                -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
+                                -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
+                                -var="namespace=${K8S_NAMESPACE}" \
+                                -input=false \
+                                kubernetes_namespace.monitoring monitoring 2>/dev/null || true
+
                             terraform plan \
                                 -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
                                 -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
@@ -224,6 +248,13 @@ pipeline {
                             rm -f /tmp/kubeconfig.yaml
                             cp $KUBECONFIG_FILE /tmp/kubeconfig.yaml
                             terraform apply -input=false -auto-approve tfplan
+
+                            # Persist state outside workspace so cleanWs() doesn't lose it
+                            TF_STATE_DIR=/var/jenkins_home/terraform-state
+                            mkdir -p $TF_STATE_DIR
+                            cp terraform.tfstate $TF_STATE_DIR/terraform.tfstate
+                            echo "State file saved to $TF_STATE_DIR"
+
                             terraform output -json > /tmp/terraform-outputs.json
                             cp /tmp/terraform-outputs.json ../terraform-outputs.json || true
                         '''
