@@ -191,6 +191,7 @@ pipeline {
                 )]) {
                     dir('terraform') {
                         sh '''
+                            rm -f /tmp/kubeconfig.yaml
                             cp $KUBECONFIG_FILE /tmp/kubeconfig.yaml
                             terraform init -input=false
                             terraform validate
@@ -220,6 +221,8 @@ pipeline {
                 )]) {
                     dir('terraform') {
                         sh '''
+                            rm -f /tmp/kubeconfig.yaml
+                            cp $KUBECONFIG_FILE /tmp/kubeconfig.yaml
                             terraform apply -input=false -auto-approve tfplan
                             terraform output -json > /tmp/terraform-outputs.json
                             cp /tmp/terraform-outputs.json ../terraform-outputs.json || true
