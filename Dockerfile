@@ -1,6 +1,6 @@
-FROM python:3.12-slim AS base
+FROM python:3.12-alpine AS base
 
-RUN groupadd -r appuser && useradd -r -g appuser appuser
+RUN addgroup -S appuser && adduser -S appuser -G appuser
 
 WORKDIR /app
 
