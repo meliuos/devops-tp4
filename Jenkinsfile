@@ -3,17 +3,17 @@ pipeline {
 
     environment {
         // ── Docker Hub ────────────────────────────────────────────────────────
-        DOCKER_HUB_USER    = 'mootezsouilem'          // ← change to your Docker Hub username
+        DOCKER_HUB_USER    = 'meliuos'          // ← change to your Docker Hub username
         DOCKER_IMAGE_NAME  = "${DOCKER_HUB_USER}/devops-tp4-app"
         DOCKER_IMAGE_TAG   = "${BUILD_NUMBER}"
-        DOCKER_CREDENTIALS = 'dockerhub-credentials'   // Jenkins credential ID
+        DOCKER_CREDENTIALS = 'f0547ed7-d62c-40e1-8aa5-7189a445a73a'   // Jenkins credential ID
 
         // ── SonarQube ─────────────────────────────────────────────────────────
-        SONAR_HOST_URL     = 'http://localhost:9000'
+        SONAR_HOST_URL     = 'http://sonarqube:9000'
         SONAR_PROJECT_KEY  = 'devops-tp4'
 
         // ── Kubernetes / Ansible ──────────────────────────────────────────────
-        KUBECONFIG_CRED    = 'kubeconfig-credentials'  // Jenkins credential ID
+        KUBECONFIG_CRED    = '1fb0bfc3-1f28-455b-8523-3e9f54e458e2'  // Jenkins credential ID
         K8S_NAMESPACE      = 'devops-tp4'
         APP_URL            = "http://localhost:30080"   // NodePort URL for smoke test
 
@@ -96,6 +96,7 @@ pipeline {
                           -Dsonar.projectName="DevOps TP4" \
                           -Dsonar.sources=app \
                           -Dsonar.tests=app/tests \
+                          -Dsonar.exclusions=app/tests/** \
                           -Dsonar.python.coverage.reportPaths=coverage.xml \
                           -Dsonar.python.version=3.12 \
                           -Dsonar.host.url=${SONAR_HOST_URL}
