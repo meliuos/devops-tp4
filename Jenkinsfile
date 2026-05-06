@@ -291,20 +291,31 @@ pipeline {
         stage('Smoke Test') {
             steps {
                 echo '=== [11] Smoke Test — Vérification de l\'accessibilité ==='
-                sh """
-                    echo 'Attente du démarrage des pods (60s max)...'
-                    for i in \$(seq 1 12); do
-                        STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${APP_URL}/health 2>/dev/null || echo "000")
-                        echo "Tentative \$i/12 — HTTP Status: \$STATUS"
-                        if [ "\$STATUS" = "200" ]; then
-                            echo "Application accessible! Smoke test réussi."
-                            exit 0
-                        fi
-                        sleep 5
-                    done
-                    echo "ÉCHEC: L'application n'est pas accessible après 60 secondes."
-                    exit 1
-                """
+                withCredentials([file(
+                    credentialsId: "${KUBECONFIG_CRED}",
+                    variable: 'KUBECONFIG_FILE'
+                )]) {
+                    sh """
+                        # Resolve the Kubernetes node IP — works whether Jenkins runs in Docker or on the host
+                        NODE_IP=\$(kubectl --kubeconfig=\$KUBECONFIG_FILE get nodes \
+                            -o jsonpath='{.items[0].status.addresses[?(@.type=="InternalIP")].address}')
+                        APP_URL="http://\${NODE_IP}:30080"
+                        echo "Testing against \$APP_URL"
+
+                        echo 'Attente du démarrage des pods (60s max)...'
+                        for i in \$(seq 1 12); do
+                            STATUS=\$(curl -s -o /dev/null -w '%{http_code}' \$APP_URL/health)
+                            echo "Tentative \$i/12 — HTTP Status: \$STATUS"
+                            if [ "\$STATUS" = "200" ]; then
+                                echo "Application accessible! Smoke test réussi."
+                                exit 0
+                            fi
+                            sleep 5
+                        done
+                        echo "ÉCHEC: L'application n'est pas accessible après 60 secondes."
+                        exit 1
+                    """
+                }
             }
         }
 
