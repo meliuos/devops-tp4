@@ -202,6 +202,10 @@ pipeline {
                                 echo "State file restored from $TF_STATE_DIR"
                             fi
 
+                            # Cache providers outside workspace so cleanWs() doesn't re-download them
+                            export TF_PLUGIN_CACHE_DIR=/var/jenkins_home/terraform-plugin-cache
+                            mkdir -p $TF_PLUGIN_CACHE_DIR
+
                             terraform init -input=false
                             terraform validate
 
