@@ -191,11 +191,11 @@ pipeline {
                 )]) {
                     dir('terraform') {
                         sh '''
-                            cp $KUBECONFIG_FILE kubeconfig.yaml
+                            cp $KUBECONFIG_FILE /tmp/kubeconfig.yaml
                             terraform init -input=false
                             terraform validate
                             terraform plan \
-                                -var="kubeconfig_path=kubeconfig.yaml" \
+                                -var="kubeconfig_path=/tmp/kubeconfig.yaml" \
                                 -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
                                 -var="namespace=${K8S_NAMESPACE}" \
                                 -out=tfplan \
@@ -220,9 +220,9 @@ pipeline {
                 )]) {
                     dir('terraform') {
                         sh '''
-                            cp $KUBECONFIG_FILE kubeconfig.yaml
                             terraform apply -input=false -auto-approve tfplan
-                            terraform output -json > ../terraform-outputs.json
+                            terraform output -json > /tmp/terraform-outputs.json
+                            cp /tmp/terraform-outputs.json ../terraform-outputs.json || true
                         '''
                     }
                 }
