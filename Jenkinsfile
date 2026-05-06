@@ -185,16 +185,23 @@ pipeline {
         stage('Terraform Init & Plan') {
             steps {
                 echo '=== [8] Terraform — Provisionnement de l\'infrastructure ==='
-                dir('terraform') {
-                    sh '''
-                        terraform init -input=false
-                        terraform validate
-                        terraform plan \
-                            -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
-                            -var="namespace=${K8S_NAMESPACE}" \
-                            -out=tfplan \
-                            -input=false
-                    '''
+                withCredentials([file(
+                    credentialsId: "${KUBECONFIG_CRED}",
+                    variable: 'KUBECONFIG_FILE'
+                )]) {
+                    dir('terraform') {
+                        sh '''
+                            cp $KUBECONFIG_FILE ../kubeconfig.yaml
+                            terraform init -input=false
+                            terraform validate
+                            terraform plan \
+                                -var="kubeconfig_path=../kubeconfig.yaml" \
+                                -var="app_image=${DOCKER_IMAGE_NAME}:${DOCKER_IMAGE_TAG}" \
+                                -var="namespace=${K8S_NAMESPACE}" \
+                                -out=tfplan \
+                                -input=false
+                        '''
+                    }
                 }
             }
             post {
@@ -207,9 +214,17 @@ pipeline {
         stage('Terraform Apply') {
             steps {
                 echo '=== [9] Terraform Apply — Création des ressources ==='
-                dir('terraform') {
-                    sh 'terraform apply -input=false -auto-approve tfplan'
-                    sh 'terraform output -json > ../terraform-outputs.json'
+                withCredentials([file(
+                    credentialsId: "${KUBECONFIG_CRED}",
+                    variable: 'KUBECONFIG_FILE'
+                )]) {
+                    dir('terraform') {
+                        sh '''
+                            cp $KUBECONFIG_FILE ../kubeconfig.yaml
+                            terraform apply -input=false -auto-approve tfplan
+                            terraform output -json > ../terraform-outputs.json
+                        '''
+                    }
                 }
                 archiveArtifacts artifacts: 'terraform-outputs.json', allowEmptyArchive: true
             }
