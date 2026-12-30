@@ -6,12 +6,18 @@
   vars:
     kubeconfig: "~/.kube/config"
     monitoring_namespace: "monitoring"
-    grafana_admin_password: "admin123"     # change in production
+    grafana_admin_password: "{{ lookup('ansible.builtin.env', 'GRAFANA_ADMIN_PASSWORD') }}"
 
   environment:
     KUBECONFIG: "{{ kubeconfig }}"
 
   tasks:
+
+    - name: Refuse to install Grafana without a password
+      ansible.builtin.assert:
+        that: grafana_admin_password | length > 0
+        fail_msg: "Set GRAFANA_ADMIN_PASSWORD before running this playbook"
+        quiet: true
 
     - name: Ensure monitoring namespace exists
       kubernetes.core.k8s:
@@ -107,4 +113,4 @@
         msg:
           - "Grafana URL  : http://<NODE_IP>:30030"
           - "Prometheus   : http://<NODE_IP>:30090"
-          - "Login        : admin / {{ grafana_admin_password }}"
+          - "Login        : admin / the value of GRAFANA_ADMIN_PASSWORD"

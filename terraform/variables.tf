@@ -44,3 +44,9 @@ variable "app_hostname" {
   type        = string
   default     = "tp4.local"
 }
+
+variable "image_pull_policy" {
+  description = "Image pull policy. CI uses IfNotPresent because the image is loaded into the cluster, not pulled"
+  type        = string
+  default     = "Always"
+}

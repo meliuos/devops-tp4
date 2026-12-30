@@ -1,5 +1,8 @@
 FROM python:3.12-alpine AS base
 
+# Take security fixes released after the base image was built
+RUN apk upgrade --no-cache
+
 RUN addgroup -S appuser && adduser -S appuser -G appuser
 
 WORKDIR /app

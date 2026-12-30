@@ -10,7 +10,6 @@ test-results/
 trivy-report-*.json
 terraform-outputs.json
 terraform/.terraform/
-terraform/.terraform.lock.hcl
 terraform/tfplan
 *.tfstate
 *.tfstate.backup

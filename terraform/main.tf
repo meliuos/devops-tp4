@@ -5,23 +5,12 @@ terraform {
       source  = "hashicorp/kubernetes"
       version = "~> 2.27"
     }
-    helm = {
-      source  = "hashicorp/helm"
-      version = "~> 2.13"
-    }
   }
 }
 
 provider "kubernetes" {
   config_path    = var.kubeconfig_path
   config_context = var.kube_context
-}
-
-provider "helm" {
-  kubernetes {
-    config_path    = var.kubeconfig_path
-    config_context = var.kube_context
-  }
 }
 
 # ── Namespace ──────────────────────────────────────────────────────────────────
@@ -114,7 +103,7 @@ resource "kubernetes_deployment" "app" {
         container {
           name              = "app"
           image             = var.app_image
-          image_pull_policy = "Always"
+          image_pull_policy = var.image_pull_policy
 
           port {
             container_port = 5000
